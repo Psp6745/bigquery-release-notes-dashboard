@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Explorer</title>
+    <meta name="description" content="A modern, interactive explorer for Google Cloud BigQuery Release Notes, with advanced filtering, searching, and exporting capabilities.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Navigation Header -->
+    <header class="app-header">
+        <div class="header-container">
+            <div class="brand">
+                <div class="brand-logo">
+                    <i class="fa-solid fa-database logo-icon"></i>
+                </div>
+                <div class="brand-text">
+                    <h1>BigQuery</h1>
+                    <span class="sub-brand">Release Notes Explorer</span>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <button id="refresh-btn" class="btn btn-secondary" title="Refresh Release Notes">
+                    <i class="fa-solid fa-arrows-rotate"></i>
+                    <span>Refresh</span>
+                </button>
+                <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Dark/Light Mode">
+                    <i class="fa-solid fa-moon moon-icon"></i>
+                    <i class="fa-solid fa-sun sun-icon"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="main-content">
+        <!-- Stats Section -->
+        <section class="stats-section">
+            <div class="stat-card">
+                <div class="stat-icon stat-blue">
+                    <i class="fa-solid fa-list-check"></i>
+                </div>
+                <div class="stat-info">
+                    <h3 id="stat-total">0</h3>
+                    <p>Total Updates</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon stat-emerald">
+                    <i class="fa-solid fa-star"></i>
+                </div>
+                <div class="stat-info">
+                    <h3 id="stat-features">0</h3>
+                    <p>Features</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon stat-amber">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <div class="stat-info">
+                    <h3 id="stat-deprecations">0</h3>
+                    <p>Deprecations</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon stat-rose">
+                    <i class="fa-solid fa-bug"></i>
+                </div>
+                <div class="stat-info">
+                    <h3 id="stat-issues">0</h3>
+                    <p>Other / Fixes</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Filters Section -->
+        <section class="filters-section">
+            <div class="search-bar-container">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="search-input" placeholder="Search keywords, features, functions, API methods..." aria-label="Search release notes">
+                <button id="clear-search" class="clear-btn" style="display: none;">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="filters-grid">
+                <!-- Date Filters -->
+                <div class="filter-group">
+                    <label class="filter-label"><i class="fa-regular fa-calendar-days"></i> Filter by Date</label>
+                    <div class="date-inputs">
+                        <div class="date-input-wrapper">
+                            <span class="date-placeholder">Start</span>
+                            <input type="date" id="start-date" aria-label="Start Date">
+                        </div>
+                        <span class="date-connector">to</span>
+                        <div class="date-input-wrapper">
+                            <span class="date-placeholder">End</span>
+                            <input type="date" id="end-date" aria-label="End Date">
+                        </div>
+                        <button id="clear-dates" class="btn btn-icon-only" title="Clear Date Filter">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Category Filters (Visual Pills) -->
+                <div class="filter-group">
+                    <label class="filter-label"><i class="fa-solid fa-tags"></i> Filter by Category</label>
+                    <div id="category-pills" class="category-pills">
+                        <!-- Dynamic Pills injected here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Batch Actions Bar -->
+            <div class="batch-actions-bar">
+                <div class="selection-status">
+                    <label class="checkbox-container select-all-wrapper">
+                        <input type="checkbox" id="select-all-checkbox">
+                        <span class="checkmark"></span>
+                        <span class="checkbox-label">Select All Matching</span>
+                    </label>
+                    <span id="selected-count" class="selected-badge">0 selected</span>
+                </div>
+                <div class="batch-buttons">
+                    <button id="export-csv-btn" class="btn btn-primary" disabled>
+                        <i class="fa-solid fa-file-csv"></i>
+                        <span>Export Selected to CSV</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Loader / Spinner -->
+        <div id="loading-state" class="loading-state">
+            <div class="spinner"></div>
+            <p>Fetching latest release notes from Google Cloud...</p>
+        </div>
+
+        <!-- Release Notes Cards -->
+        <div id="notes-container" class="notes-grid" style="display: none;">
+            <!-- Dynamic Cards injected here -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="empty-state" style="display: none;">
+            <div class="empty-icon">
+                <i class="fa-solid fa-circle-question"></i>
+            </div>
+            <h2>No Release Notes Found</h2>
+            <p>We couldn't find any release notes matching your search or filters. Try adjusting your dates or query.</p>
+            <button id="reset-filters-btn" class="btn btn-secondary">Reset All Filters</button>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+        <div class="footer-content">
+            <p>BigQuery Release Notes Explorer &copy; 2026. Data fetched from official GCP Atom feeds.</p>
+            <p id="cache-info" class="cache-info">Last synced: Never</p>
+        </div>
+    </footer>
+
+    <!-- Custom JavaScript -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
